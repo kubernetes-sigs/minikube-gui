@@ -36,6 +36,7 @@ public:
     static const QString settingsIcon;
     static const QString aboutIcon;
     static const QString exitIcon;
+    static const QString docsIcon;
 };
 
 #endif // CONSTANTS_H
