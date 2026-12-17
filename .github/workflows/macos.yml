@@ -7,7 +7,14 @@ on:
       - main
 jobs:
   build-macos:
-    runs-on: macos-15-intel
+    strategy:
+      matrix:
+        include:
+          - os: macos-15-intel
+            arch: x86_64
+          - os: macos-15
+            arch: arm64
+    runs-on: ${{ matrix.os }}
     permissions:
       contents: read
     steps:
@@ -21,7 +28,7 @@ jobs:
           make build-macos
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: minikube-gui-macos
+          name: minikube-gui-macos-${{ matrix.arch }}
           path: ./minikube-gui-macos.dmg
       - name: Capture main window
         if: github.event_name == 'pull_request'
@@ -38,7 +45,7 @@ jobs:
         id: screenshot
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: minikube-gui-screenshot-macos
+          name: minikube-gui-screenshot-macos-${{ matrix.arch }}
           path: screenshots/main-window.png
           if-no-files-found: error
       - name: Link screenshot in job summary

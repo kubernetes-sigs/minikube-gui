@@ -57,7 +57,7 @@ jobs:
           name: minikube-gui-linux-tar-release
           path: ./minikube-gui-linux.tar.gz
   build-macos-release:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06
@@ -74,6 +74,26 @@ jobs:
         with:
           name: minikube-gui-macos-tar-release
           path: ./minikube-gui-macos.tar.gz
+  build-macos-arm64-release:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06
+        with:
+          cache: true
+      - name: build
+        run: |
+          make build-macos
+          mv minikube-gui-macos.dmg minikube-gui-macos-arm64.dmg
+          mv minikube-gui-macos.tar.gz minikube-gui-macos-arm64.tar.gz
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: minikube-gui-macos-arm64-release
+          path: ./minikube-gui-macos-arm64.dmg
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: minikube-gui-macos-arm64-tar-release
+          path: ./minikube-gui-macos-arm64.tar.gz
   build-windows-release:
     runs-on: windows-2022
     steps:
@@ -97,6 +117,7 @@ jobs:
         tag,
         build-linux-release,
         build-macos-release,
+        build-macos-arm64-release,
         build-windows-release,
       ]
     runs-on: ubuntu-latest
@@ -121,6 +142,12 @@ jobs:
           name: minikube-gui-macos-tar-release
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
+          name: minikube-gui-macos-arm64-release
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: minikube-gui-macos-arm64-tar-release
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
           name: minikube-gui-windows-release
       - uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60
         with:
@@ -131,6 +158,8 @@ jobs:
             minikube-gui-linux.AppImage
             minikube-gui-macos.dmg
             minikube-gui-macos.tar.gz
+            minikube-gui-macos-arm64.dmg
+            minikube-gui-macos-arm64.tar.gz
             minikube-gui-windows.zip
   update-releases-json:
     needs:
