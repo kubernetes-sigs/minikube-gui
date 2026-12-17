@@ -9,8 +9,8 @@ case "$WORKFLOW_PATH" in
         ;;
     .github/workflows/macos.yml)
         platform=macos
-        label='macOS 15 (Intel)'
-        artifact=minikube-gui-screenshot-macos
+        label='macOS 15 (Apple Silicon)'
+        artifact=minikube-gui-screenshot-macos-arm64
         ;;
     .github/workflows/windows.yml)
         platform=windows
