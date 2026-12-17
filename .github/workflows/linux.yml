@@ -7,19 +7,22 @@ on:
       - main
 jobs:
   build-linux:
-    # AppImage requires ubuntu focal
-    runs-on: ubuntu-20.04
+    # linuxdeployqt requires glibc no newer than Ubuntu 22.04's.
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06
         with:
           cache: true
+          version: '5.15.2'
       - name: cache linuxdeployqt
         id: cache-appimage
         uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae
         with:
           path: linuxdeployqt-continuous-x86_64.AppImage
-          key: linuxdeployqt-x86_64
+          key: linuxdeployqt-x86_64-jammy
       - if: ${{ steps.cache-appimage.outputs.cache-hit != 'true' }}
         name: download linuxdeployqt
         run: |
@@ -38,9 +41,48 @@ jobs:
           path: adwaita-qt-1.4.2.tar.gz
           key: adwaita-qt-1.4.2.tar.gz
       - name: build
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: '1'
         run: |
           make build-linux
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: minikube-gui-linux
           path: ./minikube-gui-linux.AppImage
+
+      - name: Install screenshot dependencies
+        if: github.event_name == 'pull_request'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth xdotool imagemagick
+      - name: Capture main window
+        if: github.event_name == 'pull_request'
+        run: |
+          mkdir -p "$RUNNER_TEMP/screenshot-bin" "$RUNNER_TEMP/screenshot-home" screenshots
+          cp scripts/screenshot-minikube.sh "$RUNNER_TEMP/screenshot-bin/minikube"
+          chmod +x "$RUNNER_TEMP/screenshot-bin/minikube"
+          export PATH="$RUNNER_TEMP/screenshot-bin:$PATH"
+          export HOME="$RUNNER_TEMP/screenshot-home"
+          xvfb-run -a --server-args="-screen 0 1280x1024x24" bash -euo pipefail <<'SCRIPT'
+          ./bin/minikube-gui &
+          app_pid=$!
+          trap 'kill "$app_pid" 2>/dev/null || true' EXIT
+          window=$(timeout 30s xdotool search --sync --onlyvisible --pid "$app_pid" --name '^minikube$' | sed -n '1p')
+          sleep 2
+          kill -0 "$app_pid"
+          import -window "$window" screenshots/main-window.png
+          identify screenshots/main-window.png
+          SCRIPT
+      - name: Upload screenshot
+        if: github.event_name == 'pull_request'
+        id: screenshot
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: minikube-gui-screenshot
+          path: screenshots/main-window.png
+          if-no-files-found: error
+      - name: Link screenshot in job summary
+        if: github.event_name == 'pull_request'
+        env:
+          ARTIFACT_URL: ${{ steps.screenshot.outputs.artifact-url }}
+        run: echo "[Download the main-window screenshot]($ARTIFACT_URL)" >> "$GITHUB_STEP_SUMMARY"

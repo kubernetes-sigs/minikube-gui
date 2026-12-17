@@ -17,6 +17,7 @@ param (
     [string] $archiveName, [string] $targetName
 )
 
+$ErrorActionPreference = 'Stop'
 $scriptDir = $PSScriptRoot
 $currentDir = Get-Location
 Write-Host "currentDir" $currentDir
@@ -26,6 +27,7 @@ function Main() {
     New-Item -ItemType Directory $archiveName
     Copy-Item bin\$targetName $archiveName\
     windeployqt --qmldir . --plugindir $archiveName\plugins --no-translations --compiler-runtime $archiveName\$targetName
+    if ($LASTEXITCODE -ne 0) { throw "windeployqt failed with exit code $LASTEXITCODE" }
     $excludeList = @("*.qmlc", "*.ilk", "*.exp", "*.lib", "*.pdb")
     Remove-Item -Path $archiveName -Include $excludeList -Recurse -Force
     $redistDll="{0}{1}\*.CRT\*.dll" -f $env:VCToolsRedistDir.Trim(),$env:msvcArch

@@ -7,12 +7,15 @@ on:
       - main
 jobs:
   build-windows:
-    runs-on: windows-latest
+    runs-on: windows-2022
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06
         with:
           cache: true
+          version: '5.15.2'
       - name: build
         shell: cmd
         run: |
@@ -21,3 +24,37 @@ jobs:
         with:
           name: minikube-gui-windows
           path: ./minikube-gui-windows.zip
+          if-no-files-found: error
+      - name: Capture main window
+        if: github.event_name == 'pull_request'
+        shell: pwsh
+        run: |
+          $screenshotBin = Join-Path $env:RUNNER_TEMP 'screenshot-bin'
+          $screenshotHome = Join-Path $env:RUNNER_TEMP 'screenshot-home'
+          New-Item -ItemType Directory -Force -Path $screenshotBin, $screenshotHome, screenshots | Out-Null
+          cmd /c "call `"C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvarsall.bat`" x64 && cl /nologo /Fe:`"$screenshotBin\minikube.exe`" scripts\screenshot-minikube.c"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:PATH = "$screenshotBin;$env:PATH"
+          $env:HOME = $screenshotHome
+          $env:USERPROFILE = $screenshotHome
+          $process = Start-Process -FilePath .\bin\minikube-gui.exe -ArgumentList '--screenshot', 'screenshots/main-window.png' -PassThru
+          if (-not $process.WaitForExit(60000)) {
+            Stop-Process -Id $process.Id -Force
+            throw 'Screenshot capture timed out'
+          }
+          if ($process.ExitCode -ne 0) { exit $process.ExitCode }
+      - name: Upload screenshot
+        if: github.event_name == 'pull_request'
+        id: screenshot
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: minikube-gui-screenshot-windows
+          path: screenshots/main-window.png
+          if-no-files-found: error
+      - name: Link screenshot in job summary
+        if: github.event_name == 'pull_request'
+        env:
+          ARTIFACT_URL: ${{ steps.screenshot.outputs.artifact-url }}
+        shell: pwsh
+        run: |
+          "[Download the Windows screenshot]($env:ARTIFACT_URL)" >> $env:GITHUB_STEP_SUMMARY

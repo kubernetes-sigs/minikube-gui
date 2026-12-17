@@ -1,0 +1,48 @@
+name: Comment screenshot
+description: Publish a screenshot to the ci-screenshots branch and embed it in a pull request comment
+inputs:
+  pr-number:
+    required: true
+    description: Pull request number
+  head-sha:
+    required: true
+    description: Pull request commit captured in the screenshot
+  platform:
+    required: true
+    description: Screenshot platform
+  platform-label:
+    required: true
+    description: Display name of the screenshot platform
+  screenshot-path:
+    required: true
+    description: Path to the screenshot PNG
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        PR_NUMBER: ${{ inputs.pr-number }}
+        HEAD_SHA: ${{ inputs.head-sha }}
+        PLATFORM: ${{ inputs.platform }}
+        PLATFORM_LABEL: ${{ inputs.platform-label }}
+        SCREENSHOT_PATH: ${{ inputs.screenshot-path }}
+      run: |
+        pr=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}")
+        if ! jq -e --arg sha "$HEAD_SHA" '.state == "open" and .head.sha == $sha' <<< "$pr" > /dev/null; then
+          echo "Pull request is closed or has a newer commit; skipping screenshot."
+          exit 0
+        fi
+        image_url=$(bash scripts/publish-screenshot.sh)
+        printf '### %s screenshot\n\n![%s screenshot](%s)\n' \
+          "$PLATFORM_LABEL" "$PLATFORM_LABEL" "$image_url" >> "$GITHUB_STEP_SUMMARY"
+        marker="<!-- minikube-gui-screenshot-${PLATFORM} -->"
+        body="${marker}"$'\n\n'"**${PLATFORM_LABEL}**"$'\n\n'"![${PLATFORM_LABEL} screenshot](${image_url})"
+        comment_id=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" --paginate |
+          jq -r --arg marker "$marker" '.[] | select(.user.login == "github-actions[bot]" and ((.body // "") | contains($marker))) | .id' |
+          tail -n 1)
+        if [ -n "$comment_id" ]; then
+          gh api --method PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${comment_id}" -f body="$body" > /dev/null
+        else
+          gh api --method POST "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" -f body="$body" > /dev/null
+        fi
