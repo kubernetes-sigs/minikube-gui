@@ -102,4 +102,5 @@ jobs:
       - uses: ./.github/actions/screenshot-comment
         with:
           platform: linux
+          platform-label: Linux (Ubuntu 22.04)
           screenshot-path: ${{ runner.temp }}/screenshot/main-window.png

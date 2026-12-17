@@ -4,6 +4,9 @@ inputs:
   platform:
     required: true
     description: Screenshot platform
+  platform-label:
+    required: true
+    description: Display name of the screenshot platform
   screenshot-path:
     required: true
     description: Path to the screenshot PNG
@@ -15,11 +18,12 @@ runs:
         GH_TOKEN: ${{ github.token }}
         PR_NUMBER: ${{ github.event.pull_request.number }}
         PLATFORM: ${{ inputs.platform }}
+        PLATFORM_LABEL: ${{ inputs.platform-label }}
         SCREENSHOT_PATH: ${{ inputs.screenshot-path }}
       run: |
         image_url=$(bash scripts/publish-screenshot.sh)
         marker="<!-- minikube-gui-screenshot-${PLATFORM} -->"
-        body="${marker}"$'\n'"![${PLATFORM} screenshot](${image_url})"
+        body="${marker}"$'\n\n'"**${PLATFORM_LABEL}**"$'\n\n'"![${PLATFORM_LABEL} screenshot](${image_url})"
         comment_id=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" --paginate |
           jq -r --arg marker "$marker" '.[] | select(.user.login == "github-actions[bot]" and ((.body // "") | contains($marker))) | .id' |
           tail -n 1)

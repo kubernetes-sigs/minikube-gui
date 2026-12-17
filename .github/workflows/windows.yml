@@ -74,4 +74,5 @@ jobs:
       - uses: ./.github/actions/screenshot-comment
         with:
           platform: windows
+          platform-label: Windows Server 2022
           screenshot-path: ${{ runner.temp }}/screenshot/main-window.png

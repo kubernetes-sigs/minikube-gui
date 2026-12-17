@@ -62,4 +62,5 @@ jobs:
       - uses: ./.github/actions/screenshot-comment
         with:
           platform: macos
+          platform-label: macOS 15 (Intel)
           screenshot-path: ${{ runner.temp }}/screenshot/main-window.png
