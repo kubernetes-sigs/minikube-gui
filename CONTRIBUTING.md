@@ -60,3 +60,9 @@ $ make
 $ ./minikube
 ```
 
+### Pull request screenshots
+
+The Linux workflow captures the main window for pull requests using an empty,
+simulated minikube profile list. Download the `minikube-gui-screenshot` artifact
+from the Linux build job's summary or the workflow run's artifacts.
+
