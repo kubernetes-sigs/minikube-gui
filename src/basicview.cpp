@@ -25,8 +25,29 @@ limitations under the License.
 #include <QApplication>
 #include <QCoreApplication>
 #include <QCheckBox>
+#include <QDesktopServices>
+#include <QUrl>
 
-BasicView::BasicView(QIcon icon,QVersionNumber version)
+static void addFeatureWithDocsRow(QVBoxLayout *parentLayout, QPushButton *featureButton,
+                                  const QString &docsUrl, const QString &featureName)
+{
+    QHBoxLayout *rowLayout = new QHBoxLayout;
+    rowLayout->addWidget(featureButton, 1);
+
+    QPushButton *docsButton = new QPushButton(Constants::docsIcon);
+    Fonts::setFontAwesome(docsButton);
+    docsButton->setFixedWidth(28);
+    docsButton->setFlat(true);
+    docsButton->setCursor(Qt::PointingHandCursor);
+    docsButton->setToolTip(QObject::tr("Open %1 documentation").arg(featureName));
+    QObject::connect(docsButton, &QAbstractButton::clicked,
+                     [docsUrl]() { QDesktopServices::openUrl(QUrl(docsUrl)); });
+
+    rowLayout->addWidget(docsButton);
+    parentLayout->addLayout(rowLayout);
+}
+
+BasicView::BasicView(QIcon icon, QVersionNumber version)
 {
     m_icon = icon;
     m_version = version;
@@ -88,13 +109,20 @@ BasicView::BasicView(QIcon icon,QVersionNumber version)
     buttonLayoutRow1->addWidget(deleteButton);
 
     QVBoxLayout *buttonLayoutRow2 = new QVBoxLayout;
-    buttonLayoutRow2->addWidget(dockerEnvButton);
-    buttonLayoutRow2->addWidget(serviceButton);
-    buttonLayoutRow2->addWidget(mountButton);
-    buttonLayoutRow2->addWidget(tunnelButton);
-    buttonLayoutRow2->addWidget(sshButton);
-    buttonLayoutRow2->addWidget(dashboardButton);
-    buttonLayoutRow2->addWidget(addonsButton);
+    addFeatureWithDocsRow(buttonLayoutRow2, dockerEnvButton,
+                          "https://minikube.sigs.k8s.io/docs/commands/docker-env/", "docker-env");
+    addFeatureWithDocsRow(buttonLayoutRow2, serviceButton,
+                          "https://minikube.sigs.k8s.io/docs/commands/service/", "service");
+    addFeatureWithDocsRow(buttonLayoutRow2, mountButton,
+                          "https://minikube.sigs.k8s.io/docs/commands/mount/", "mount");
+    addFeatureWithDocsRow(buttonLayoutRow2, tunnelButton,
+                          "https://minikube.sigs.k8s.io/docs/commands/tunnel/", "tunnel");
+    addFeatureWithDocsRow(buttonLayoutRow2, sshButton,
+                          "https://minikube.sigs.k8s.io/docs/commands/ssh/", "ssh");
+    addFeatureWithDocsRow(buttonLayoutRow2, dashboardButton,
+                          "https://minikube.sigs.k8s.io/docs/commands/dashboard/", "dashboard");
+    addFeatureWithDocsRow(buttonLayoutRow2, addonsButton,
+                          "https://minikube.sigs.k8s.io/docs/commands/addons/", "addons");
     buttonLayoutRow2->addWidget(advancedButton);
 
     QHBoxLayout *bottomBar = new QHBoxLayout;
@@ -340,7 +368,8 @@ void BasicView::minikubeNotFound()
     dialog.exec();
 }
 
-void BasicView::displayAbout(){
+void BasicView::displayAbout()
+{
     QDialog aboutDialog;
     aboutDialog.setWindowTitle("About Minikube GUI");
     aboutDialog.setFixedSize(300, 200);
@@ -374,7 +403,9 @@ void BasicView::displayAbout(){
     hyperlinkItemLayout.addWidget(&githubURLLabel);
 
     QLabel licenseURLLabel;
-    licenseURLLabel.setText("<a href='https://raw.githubusercontent.com/kubernetes-sigs/minikube-gui/main/LICENSE'>License</a>");
+    licenseURLLabel.setText("<a "
+                            "href='https://raw.githubusercontent.com/kubernetes-sigs/minikube-gui/"
+                            "main/LICENSE'>License</a>");
     licenseURLLabel.setOpenExternalLinks(true);
     hyperlinkItemLayout.addWidget(&licenseURLLabel);
 
@@ -395,4 +426,3 @@ void BasicView::displayAbout(){
 
     aboutDialog.exec();
 }
-

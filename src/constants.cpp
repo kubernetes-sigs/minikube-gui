@@ -28,3 +28,4 @@ const QString Constants::refreshIcon = "\uf021";
 const QString Constants::settingsIcon = "\uf1de";
 const QString Constants::aboutIcon = "\uf05a";
 const QString Constants::exitIcon = "\uf08b";
+const QString Constants::docsIcon = "\uf059";
