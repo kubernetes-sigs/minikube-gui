@@ -1,4 +1,5 @@
 # minikube-gui
+![GitHub all releases](https://img.shields.io/github/downloads/kubernetes-sigs/minikube-gui/total)
 
 A graphical interface for minikube.
 This project is still in early stages, but you could try it on following these instructions:
