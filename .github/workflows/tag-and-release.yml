@@ -75,12 +75,13 @@ jobs:
           name: minikube-gui-macos-tar-release
           path: ./minikube-gui-macos.tar.gz
   build-windows-release:
-    runs-on: windows-latest
+    runs-on: windows-2022
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06
         with:
           cache: true
+          version: '5.15.2'
       - name: build
         shell: cmd
         run: |
@@ -89,6 +90,7 @@ jobs:
         with:
           name: minikube-gui-windows-release
           path: ./minikube-gui-windows.zip
+          if-no-files-found: error
   release:
     needs:
       [
