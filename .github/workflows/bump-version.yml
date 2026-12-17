@@ -7,13 +7,13 @@ jobs:
   bumpVersion:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@v7.0.1
       - name: Bump Version
         run: |
           export VERSION=${{ github.event.inputs.version }}
           make bump-version
       - name: Create PR
-        uses: peter-evans/create-pull-request@271a8d0340265f705b14b6d32b9829c1cb33d45e
+        uses: peter-evans/create-pull-request@v7.0.8
         with:
           token: ${{ secrets.MINIKUBE_BOT_PAT }}
           commit-message: Bump version
