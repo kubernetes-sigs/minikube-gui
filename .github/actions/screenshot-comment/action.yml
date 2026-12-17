@@ -34,6 +34,8 @@ runs:
           exit 0
         fi
         image_url=$(bash scripts/publish-screenshot.sh)
+        printf '### %s screenshot\n\n![%s screenshot](%s)\n' \
+          "$PLATFORM_LABEL" "$PLATFORM_LABEL" "$image_url" >> "$GITHUB_STEP_SUMMARY"
         marker="<!-- minikube-gui-screenshot-${PLATFORM} -->"
         body="${marker}"$'\n\n'"**${PLATFORM_LABEL}**"$'\n\n'"![${PLATFORM_LABEL} screenshot](${image_url})"
         comment_id=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" --paginate |
