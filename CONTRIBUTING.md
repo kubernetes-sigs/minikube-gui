@@ -62,9 +62,12 @@ $ ./minikube
 
 ### Pull request screenshots
 
-The Linux and macOS workflows capture the main window for pull requests using an
-empty, simulated minikube profile list. Each build links its screenshot artifact
-in the job summary and, for same-repository pull requests, in a comment. Fork
-pull requests can download the artifacts from the workflow runs instead; their
-tokens normally cannot post comments. Artifact downloads require GitHub sign-in.
+The Linux, macOS, and Windows workflows capture the main window for pull
+requests using an empty, simulated minikube profile list. Each build links its
+screenshot artifact in the job summary. For same-repository pull requests, a
+separate job publishes the screenshot to the public `ci-screenshots` branch and
+embeds it in a comment. That branch keeps screenshot history and must allow the
+workflow token to push. Fork pull requests can download artifacts from workflow
+runs instead; their tokens normally cannot publish screenshots or post comments.
+Artifact downloads require GitHub sign-in.
 

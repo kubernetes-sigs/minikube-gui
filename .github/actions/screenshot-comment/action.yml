@@ -1,12 +1,12 @@
 name: Comment screenshot
-description: Create or update a pull request comment linking to a screenshot artifact
+description: Publish a screenshot to the ci-screenshots branch and embed it in a pull request comment
 inputs:
   platform:
     required: true
     description: Screenshot platform
-  artifact-url:
+  screenshot-path:
     required: true
-    description: Screenshot artifact URL
+    description: Path to the screenshot PNG
 runs:
   using: composite
   steps:
@@ -15,10 +15,11 @@ runs:
         GH_TOKEN: ${{ github.token }}
         PR_NUMBER: ${{ github.event.pull_request.number }}
         PLATFORM: ${{ inputs.platform }}
-        ARTIFACT_URL: ${{ inputs.artifact-url }}
+        SCREENSHOT_PATH: ${{ inputs.screenshot-path }}
       run: |
+        image_url=$(bash scripts/publish-screenshot.sh)
         marker="<!-- minikube-gui-screenshot-${PLATFORM} -->"
-        body="${marker}"$'\n'"[Download the ${PLATFORM} screenshot](${ARTIFACT_URL})"
+        body="${marker}"$'\n'"![${PLATFORM} screenshot](${image_url})"
         comment_id=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" --paginate |
           jq -r --arg marker "$marker" '.[] | select(.user.login == "github-actions[bot]" and ((.body // "") | contains($marker))) | .id' |
           tail -n 1)

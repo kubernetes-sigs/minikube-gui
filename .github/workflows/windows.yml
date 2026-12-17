@@ -10,7 +10,6 @@ jobs:
     runs-on: windows-latest
     permissions:
       contents: read
-      pull-requests: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06
@@ -60,9 +59,20 @@ jobs:
         shell: pwsh
         run: |
           "[Download the Windows screenshot]($env:ARTIFACT_URL)" >> $env:GITHUB_STEP_SUMMARY
-      - name: Comment screenshot on pull request
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-        uses: ./.github/actions/screenshot-comment
+  publish-screenshot:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    needs: build-windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: minikube-gui-screenshot-windows
+          path: ${{ runner.temp }}/screenshot
+      - uses: ./.github/actions/screenshot-comment
         with:
           platform: windows
-          artifact-url: ${{ steps.screenshot.outputs.artifact-url }}
+          screenshot-path: ${{ runner.temp }}/screenshot/main-window.png
