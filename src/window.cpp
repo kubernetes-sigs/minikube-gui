@@ -33,7 +33,7 @@ limitations under the License.
 #include <QMainWindow>
 #endif
 
-const QVersionNumber version = QVersionNumber::fromString("0.4.0");
+const QVersionNumber version = QVersionNumber::fromString("0.5.1");
 
 Window::Window()
 {
