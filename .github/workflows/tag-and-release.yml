@@ -11,8 +11,17 @@ jobs:
       - name: Get Version
         run: |
           export VERSION=$(sed -n -e 's/.*QVersionNumber::fromString(\"\(.*\)\");/\1/p' src/window.cpp)
-          git tag "v$VERSION"
-          git push origin "v$VERSION"
+          test -n "$VERSION"
+          git fetch --tags origin
+          if git show-ref --verify --quiet "refs/tags/v$VERSION"; then
+            if [ "$(git rev-parse "refs/tags/v$VERSION^{commit}")" != "$(git rev-parse HEAD)" ]; then
+              echo "Tag v$VERSION already exists on another commit; bump the version before releasing." >&2
+              exit 1
+            fi
+          else
+            git tag "v$VERSION"
+            git push origin "v$VERSION"
+          fi
   build-linux-release:
     # linuxdeployqt requires glibc no newer than Ubuntu 22.04's.
     runs-on: ubuntu-22.04
