@@ -1,6 +1,12 @@
 name: Comment screenshot
 description: Publish a screenshot to the ci-screenshots branch and embed it in a pull request comment
 inputs:
+  pr-number:
+    required: true
+    description: Pull request number
+  head-sha:
+    required: true
+    description: Pull request commit captured in the screenshot
   platform:
     required: true
     description: Screenshot platform
@@ -16,11 +22,17 @@ runs:
     - shell: bash
       env:
         GH_TOKEN: ${{ github.token }}
-        PR_NUMBER: ${{ github.event.pull_request.number }}
+        PR_NUMBER: ${{ inputs.pr-number }}
+        HEAD_SHA: ${{ inputs.head-sha }}
         PLATFORM: ${{ inputs.platform }}
         PLATFORM_LABEL: ${{ inputs.platform-label }}
         SCREENSHOT_PATH: ${{ inputs.screenshot-path }}
       run: |
+        pr=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}")
+        if ! jq -e --arg sha "$HEAD_SHA" '.state == "open" and .head.sha == $sha' <<< "$pr" > /dev/null; then
+          echo "Pull request is closed or has a newer commit; skipping screenshot."
+          exit 0
+        fi
         image_url=$(bash scripts/publish-screenshot.sh)
         marker="<!-- minikube-gui-screenshot-${PLATFORM} -->"
         body="${marker}"$'\n\n'"**${PLATFORM_LABEL}**"$'\n\n'"![${PLATFORM_LABEL} screenshot](${image_url})"

@@ -19,6 +19,10 @@ for attempt in {1..10}; do
         git -C "$worktree" switch --orphan "$branch" >&2
     fi
 
+    if [ -L "$worktree/screenshots" ] || [ -L "$worktree/$(dirname "$image")" ] || [ -L "$worktree/$image" ]; then
+        echo "Screenshot path contains a symbolic link" >&2
+        exit 1
+    fi
     mkdir -p "$worktree/$(dirname "$image")"
     cp "$SCREENSHOT_PATH" "$worktree/$image"
     git -C "$worktree" add "$image"
