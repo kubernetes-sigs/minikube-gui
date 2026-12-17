@@ -1,0 +1,29 @@
+name: Comment screenshot
+description: Create or update a pull request comment linking to a screenshot artifact
+inputs:
+  platform:
+    required: true
+    description: Screenshot platform
+  artifact-url:
+    required: true
+    description: Screenshot artifact URL
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        PLATFORM: ${{ inputs.platform }}
+        ARTIFACT_URL: ${{ inputs.artifact-url }}
+      run: |
+        marker="<!-- minikube-gui-screenshot-${PLATFORM} -->"
+        body="${marker}"$'\n'"[Download the ${PLATFORM} screenshot](${ARTIFACT_URL})"
+        comment_id=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" --paginate |
+          jq -r --arg marker "$marker" '.[] | select(.user.login == "github-actions[bot]" and ((.body // "") | contains($marker))) | .id' |
+          tail -n 1)
+        if [ -n "$comment_id" ]; then
+          gh api --method PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${comment_id}" -f body="$body" > /dev/null
+        else
+          gh api --method POST "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" -f body="$body" > /dev/null
+        fi

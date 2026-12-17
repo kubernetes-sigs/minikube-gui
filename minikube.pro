@@ -48,6 +48,9 @@ DESTDIR       = bin
 QT += widgets network
 requires(qtConfig(combobox))
 
+# Qt 5's default also links AGL, which is absent from current macOS SDKs.
+macx: QMAKE_LIBS_OPENGL = -framework OpenGL
+
 DISTFILES += \
     LICENSE
 

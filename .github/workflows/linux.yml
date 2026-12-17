@@ -9,6 +9,9 @@ jobs:
   build-linux:
     # linuxdeployqt requires glibc no newer than Ubuntu 22.04's.
     runs-on: ubuntu-22.04
+    permissions:
+      contents: read
+      pull-requests: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06
@@ -57,14 +60,7 @@ jobs:
         if: github.event_name == 'pull_request'
         run: |
           mkdir -p "$RUNNER_TEMP/screenshot-bin" "$RUNNER_TEMP/screenshot-home" screenshots
-          cat > "$RUNNER_TEMP/screenshot-bin/minikube" <<'MINIKUBE'
-          #!/bin/sh
-          if [ "${1-} ${2-}" != "profile list" ]; then
-            echo "Unexpected minikube command: $*" >&2
-            exit 1
-          fi
-          printf '{"valid":[],"invalid":[]}\n'
-          MINIKUBE
+          cp scripts/screenshot-minikube.sh "$RUNNER_TEMP/screenshot-bin/minikube"
           chmod +x "$RUNNER_TEMP/screenshot-bin/minikube"
           export PATH="$RUNNER_TEMP/screenshot-bin:$PATH"
           export HOME="$RUNNER_TEMP/screenshot-home"
@@ -91,3 +87,9 @@ jobs:
         env:
           ARTIFACT_URL: ${{ steps.screenshot.outputs.artifact-url }}
         run: echo "[Download the main-window screenshot]($ARTIFACT_URL)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Comment screenshot on pull request
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        uses: ./.github/actions/screenshot-comment
+        with:
+          platform: linux
+          artifact-url: ${{ steps.screenshot.outputs.artifact-url }}
