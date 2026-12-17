@@ -21,6 +21,7 @@ limitations under the License.
 #include "window.h"
 
 #include <QMessageBox>
+#include <QTimer>
 
 int main(int argc, char *argv[])
 {
@@ -36,6 +37,23 @@ int main(int argc, char *argv[])
 
     Window window;
     window.show();
+
+    QString screenshotDirectory;
+    for (int i = 1; i < argc; ++i) {
+        const QString argument = QString::fromLocal8Bit(argv[i]);
+        if (argument == "--screenshot" && i + 1 < argc) {
+            screenshotDirectory = QString::fromLocal8Bit(argv[++i]);
+        } else if (argument.startsWith("--screenshot=")) {
+            screenshotDirectory = argument.section('=', 1);
+        }
+    }
+
+    if (!screenshotDirectory.isEmpty()) {
+        QTimer::singleShot(1500, [&window, &app, screenshotDirectory]() {
+            app.exit(window.saveScreenshots(screenshotDirectory) ? 0 : 1);
+        });
+    }
+
     return app.exec();
 }
 

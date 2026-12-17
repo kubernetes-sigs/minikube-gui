@@ -55,6 +55,7 @@ class Window : public QDialog
 
 public:
     Window();
+    bool saveScreenshots(const QString &directory);
 
     void setVisible(bool visible) override;
     void restoreWindow();

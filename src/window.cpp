@@ -19,6 +19,7 @@ limitations under the License.
 #include "fonts.h"
 #include "constants.h"
 #include "serviceview.h"
+#include <QDir>
 
 #ifndef QT_NO_SYSTEMTRAYICON
 
@@ -65,6 +66,19 @@ Window::Window()
     resize(Constants::basicViewWidth, Constants::basicViewHeight);
     setWindowTitle("minikube");
     setWindowIcon(*trayIconIcon);
+}
+
+bool Window::saveScreenshots(const QString &directory)
+{
+    QDir output(directory);
+    if (!output.exists() && !output.mkpath(".")) {
+        return false;
+    }
+
+    bool mainPageSaved = grab().save(output.filePath("main-page.png"));
+    bool trayIconSaved =
+        trayIconIcon->pixmap(QSize(256, 256)).save(output.filePath("tray-icon.png"));
+    return mainPageSaved && trayIconSaved;
 }
 
 void Window::setVisible(bool visible)

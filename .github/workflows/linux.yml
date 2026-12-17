@@ -1,4 +1,7 @@
 name: Build Linux
+permissions:
+  contents: read
+  pull-requests: write
 on:
   workflow_dispatch:
   pull_request:
@@ -40,6 +43,33 @@ jobs:
       - name: build
         run: |
           make build-linux
+      - name: capture pull request screenshots
+        if: github.event_name == 'pull_request'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb
+          mkdir -p screenshots
+          xvfb-run -a ./minikube-gui-linux.AppImage --screenshot screenshots
+      - name: upload pull request screenshots
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: minikube-gui-screenshots-${{ github.event.pull_request.number }}
+          path: screenshots
+      - name: comment pull request screenshot
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          marker="<!-- minikube-gui-screenshots -->"
+          body="${marker}"$'\n'"## UI screenshots"$'\n'"Main page and tray icon screenshots are available as artifacts."$'\n'"[Download screenshots](https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})"
+          existing_comment=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" --paginate --jq ".[] | select(.body | contains(\"${marker}\")) | .id" | head -n 1)
+          if [ -n "${existing_comment}" ]; then
+            gh api --method PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${existing_comment}" -f body="${body}"
+          else
+            gh api --method POST "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" -f body="${body}"
+          fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: minikube-gui-linux
