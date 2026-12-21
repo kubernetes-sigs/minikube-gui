@@ -153,7 +153,7 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: minikube-gui-windows-release
-      - uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60
+      - uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5
         with:
           name: 'v${{ env.version }}'
           tag_name: 'refs/tags/v${{ env.version }}'
